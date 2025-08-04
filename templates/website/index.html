@@ -1,0 +1,202 @@
+{% extends "website/base.html" %}
+
+{% block title %}Tragedy Looper - Home{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 text-center">
+                <div class="hero-content">
+                    <h1 class="display-4 fw-bold text-white mb-4">
+                        <i class="fas fa-clock me-3"></i>Tragedy Looper
+                    </h1>
+                    <p class="lead text-white-50 mb-5">
+                        A time-loop mystery game where you must prevent tragedies through strategic thinking and deduction.
+                    </p>
+                    
+                    <div class="game-description bg-dark bg-opacity-75 p-4 rounded mb-5">
+                        <h3 class="text-white mb-3">How to Play</h3>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <div class="feature-card">
+                                    <i class="fas fa-search fa-2x text-primary mb-3"></i>
+                                    <h5 class="text-white">Investigate</h5>
+                                    <p class="text-white-50">Gather clues about characters and locations</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="feature-card">
+                                    <i class="fas fa-shield-alt fa-2x text-success mb-3"></i>
+                                    <h5 class="text-white">Prevent</h5>
+                                    <p class="text-white-50">Stop tragedies from occurring</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="feature-card">
+                                    <i class="fas fa-redo fa-2x text-warning mb-3"></i>
+                                    <h5 class="text-white">Loop</h5>
+                                    <p class="text-white-50">Learn from previous attempts</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="start-game-section">
+                        <h4 class="text-white mb-4">Ready to Begin Your Investigation?</h4>
+                        <div class="row justify-content-center">
+                            <div class="col-md-6">
+                                <div class="input-group mb-3">
+                                    <input type="text" class="form-control" id="playerName" 
+                                           placeholder="Enter your detective name" value="Detective">
+                                    <button class="btn btn-primary" type="button" id="startGameBtn" onclick="startGame()">
+                                        <i class="fas fa-play me-2"></i>Start Game
+                                    </button>
+                                </div>
+                                <div id="gameStatus" class="mt-3" style="display: none;">
+                                    <div class="alert alert-info" role="alert">
+                                        <i class="fas fa-spinner fa-spin me-2"></i>
+                                        <span id="statusMessage">Initializing game...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Game Features Section -->
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100 bg-dark bg-opacity-75 text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-id-card fa-3x text-primary mb-3"></i>
+                    <h5 class="card-title">Card List</h5>
+                    <p class="card-text">Browse all character cards and action cards in the game database.</p>
+                    <a href="/cards" class="btn btn-outline-light btn-sm mt-2">
+                        <i class="fas fa-eye me-1"></i>View Cards
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100 bg-dark bg-opacity-75 text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-map-marker-alt fa-3x text-success mb-3"></i>
+                    <h5 class="card-title">Various Locations</h5>
+                    <p class="card-text">Explore different locations and perform location-specific actions.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100 bg-dark bg-opacity-75 text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-scroll fa-3x text-warning mb-3"></i>
+                    <h5 class="card-title">Real-time Log</h5>
+                    <p class="card-text">Track your progress and discoveries with detailed game logs.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let isStartingGame = false;
+
+function startGame() {
+    if (isStartingGame) return; // Prevent multiple clicks
+    
+    const playerName = document.getElementById('playerName').value.trim() || 'Detective';
+    const startBtn = document.getElementById('startGameBtn');
+    const statusDiv = document.getElementById('gameStatus');
+    const statusMessage = document.getElementById('statusMessage');
+    
+    // Validate player name
+    if (playerName.length < 2) {
+        showStatus('Please enter a valid name (at least 2 characters)', 'danger');
+        return;
+    }
+    
+    // Show loading state
+    isStartingGame = true;
+    startBtn.disabled = true;
+    startBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Starting...';
+    showStatus('Initializing game engine...', 'info');
+    
+    fetch('/api/game/start', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            player_name: playerName
+        })
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.status === 'success') {
+            showStatus('Game started successfully! Redirecting...', 'success');
+            setTimeout(() => {
+                window.location.href = '/game';
+            }, 1000);
+        } else {
+            throw new Error(data.message || 'Failed to start game');
+        }
+    })
+    .catch(error => {
+        console.error('Error starting game:', error);
+        showStatus(`Failed to start game: ${error.message}`, 'danger');
+        
+        // Reset button state
+        startBtn.disabled = false;
+        startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Game';
+        isStartingGame = false;
+    });
+}
+
+function showStatus(message, type = 'info') {
+    const statusDiv = document.getElementById('gameStatus');
+    const statusMessage = document.getElementById('statusMessage');
+    const alertDiv = statusDiv.querySelector('.alert');
+    
+    statusMessage.textContent = message;
+    statusDiv.style.display = 'block';
+    
+    // Update alert class
+    alertDiv.className = `alert alert-${type}`;
+    
+    // Update icon based on type
+    const icon = alertDiv.querySelector('i');
+    if (type === 'success') {
+        icon.className = 'fas fa-check me-2';
+    } else if (type === 'danger') {
+        icon.className = 'fas fa-exclamation-triangle me-2';
+    } else {
+        icon.className = 'fas fa-spinner fa-spin me-2';
+    }
+}
+
+// Enter key to start game
+document.getElementById('playerName').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter' && !isStartingGame) {
+        startGame();
+    }
+});
+
+// Focus on player name input when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('playerName').focus();
+});
+</script>
+{% endblock %} 

@@ -1,0 +1,720 @@
+{% extends "website/base.html" %}
+
+{% block title %}Tragedy Looper - Game{% endblock %}
+
+{% block extra_css %}
+<style>
+    .game-container {
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        min-height: 100vh;
+        padding: 20px;
+    }
+    
+    .game-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    
+    .game-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0px;
+        margin-bottom: 30px;
+        aspect-ratio: 2 / 1.412;
+    }
+    
+    .location-area {
+        background: rgba(255, 255, 255, 0.1);
+        border: 2px solid #d7c800;
+        border-radius: 0px;
+        padding: 20px;
+        position: relative;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        aspect-ratio: 1.412 / 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .location-area#hospital {
+        background-image: url('/static/images/hospital.png');
+    }
+    
+    .location-area#shrine {
+        background-image: url('/static/images/shrine.png');
+    }
+    
+    .location-area#city {
+        background-image: url('/static/images/city.png');
+    }
+    
+    .location-area#school {
+        background-image: url('/static/images/school.png');
+    }
+    
+    .location-area:hover {
+        /* transform: translateY(-2px); Removed */
+        border-color: #ffd700;
+        box-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+    }
+    
+    .location-area.selected {
+        border-color: #ff6b6b;
+        box-shadow: 0 0 15px rgba(255, 107, 107, 0.5);
+    }
+    
+
+    
+    .location-intrigue {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: #d7c800;
+        color: #000;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 1.2rem;
+    }
+    
+    .character-list {
+        margin-top: 20px;
+        flex: 1;
+        overflow-y: auto;
+    }
+    
+    .character-item {
+        background: rgba(0, 0, 0, 0.7);
+        padding: 8px 12px;
+        margin: 5px 0;
+        border-radius: 5px;
+        color: #fff;
+        font-size: 0.9rem;
+        backdrop-filter: blur(5px);
+    }
+    
+    .protagonist-panels {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .protagonist-panel {
+        background: rgba(255, 255, 255, 0.1);
+        border: 2px solid #d7c800;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+    }
+    
+    .protagonist-title {
+        color: #d7c800;
+        font-weight: bold;
+        margin-bottom: 15px;
+    }
+    
+    .action-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .action-card {
+        background: #d7c800;
+        color: #000;
+        padding: 10px;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-weight: bold;
+        font-size: 0.9rem;
+    }
+    
+    .action-card:hover {
+        background: #ffd700;
+        transform: translateY(-2px);
+    }
+    
+    .action-card.selected {
+        background: #ff6b6b;
+        color: #fff;
+    }
+    
+    .mastermind-hand {
+        background: rgba(255, 255, 255, 0.1);
+        border: 2px solid #d7c800;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .mastermind-title {
+        color: #d7c800;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 15px;
+    }
+    
+    .mastermind-cards {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    
+    .mastermind-card {
+        background: #d7c800;
+        color: #000;
+        padding: 12px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-weight: bold;
+        min-width: 120px;
+        text-align: center;
+    }
+    
+    .mastermind-card:hover {
+        background: #ffd700;
+        transform: translateY(-2px);
+    }
+    
+    .control-buttons {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        margin-bottom: 30px;
+    }
+    
+    .control-btn {
+        background: #d7c800;
+        color: #000;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .control-btn:hover {
+        background: #ffd700;
+        transform: translateY(-2px);
+    }
+    
+    .counter-buttons {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        margin-bottom: 20px;
+    }
+    
+    .counter-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        width: 60px;
+        height: 60px;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 0.8rem;
+        color: #fff;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+    }
+    
+    .counter-btn:hover {
+        transform: translateY(-2px) scale(1.1);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    }
+    
+    .counter-btn.selected {
+        transform: scale(1.2);
+        box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+    }
+    
+    .counter-btn.intrigue {
+        background-image: url('/static/images/intrigue_token.png');
+    }
+    
+    .counter-btn.goodwill {
+        background-image: url('/static/images/goodwill_token.png');
+    }
+    
+    .counter-btn.paranoia {
+        background-image: url('/static/images/paranoia_token.png');
+    }
+    
+    .status-panel {
+        display: flex;
+        gap: 20px;
+        justify-content: center;
+        margin-bottom: 30px;
+    }
+    
+    .status-item {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 15px;
+        border-radius: 5px;
+        text-align: center;
+        color: #fff;
+    }
+    
+    .status-label {
+        font-size: 0.9rem;
+        color: #d7c800;
+        margin-bottom: 5px;
+    }
+    
+    .status-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+    
+    .game-log {
+        background: rgba(255, 255, 255, 0.1);
+        border: 2px solid #d7c800;
+        border-radius: 10px;
+        padding: 20px;
+        height: 300px;
+        overflow-y: auto;
+    }
+    
+    .game-log-title {
+        color: #d7c800;
+        font-weight: bold;
+        margin-bottom: 15px;
+    }
+    
+    .log-entry {
+        color: #fff;
+        margin-bottom: 8px;
+        padding: 5px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.05);
+    }
+    
+    .script-card {
+        background: rgba(255, 255, 255, 0.1);
+        border: 2px solid #d7c800;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    
+    .script-title {
+        color: #d7c800;
+        font-weight: bold;
+        margin-bottom: 15px;
+    }
+    
+    .token {
+        position: absolute;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        z-index: 10;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+        color: #fff;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+    }
+    
+    .token.intrigue {
+        background-image: url('/static/images/intrigue_token.png');
+    }
+    
+    .token.goodwill {
+        background-image: url('/static/images/goodwill_token.png');
+    }
+    
+    .token.paranoia {
+        background-image: url('/static/images/paranoia_token.png');
+    }
+    
+    .token:hover {
+        transform: scale(1.1);
+        box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+    }
+    
+    .placement-hint {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.9);
+        color: #fff;
+        padding: 20px;
+        border-radius: 10px;
+        z-index: 1000;
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <!-- Game Header -->
+    <div class="game-header">
+        <h1 class="text-white">Tragedy Looper</h1>
+        <p class="text-white-50">Game Interface</p>
+    </div>
+    
+    <!-- Status Panel -->
+    <div class="status-panel">
+        <div class="status-item">
+            <div class="status-label">Days</div>
+            <div class="status-value" id="dayCounter">1</div>
+        </div>
+        <div class="status-item">
+            <div class="status-label">Incidents</div>
+            <div class="status-value" id="incidentCounter">0</div>
+        </div>
+        <div class="status-item">
+            <div class="status-label">Loops</div>
+            <div class="status-value" id="loopCounter">0</div>
+        </div>
+        <div class="status-item">
+            <div class="status-label">Phase</div>
+            <div class="status-value" id="phaseCounter">1</div>
+        </div>
+    </div>
+    
+    <!-- Control Buttons -->
+    <div class="control-buttons">
+        <button class="control-btn" id="undoBtn">Undo</button>
+        <button class="control-btn" id="undoPhaseBtn">Undo Phase</button>
+        <button class="control-btn" id="confirmBtn">Confirm</button>
+    </div>
+    
+    <!-- Counter Buttons -->
+    <div class="counter-buttons">
+        <button class="counter-btn intrigue" id="intrigueBtn" title="Intrigue Counters">I</button>
+        <button class="counter-btn goodwill" id="goodwillBtn" title="Goodwill Counters">G</button>
+        <button class="counter-btn paranoia" id="paranoiaBtn" title="Paranoia Counters">P</button>
+    </div>
+    
+    <!-- Placement Hint -->
+    <div class="placement-hint" id="placementHint">
+        Click on a location to place the <span id="hintType"></span> counter
+    </div>
+    
+    <!-- Game Grid -->
+    <div class="game-grid">
+                 <!-- Hospital -->
+         <div class="location-area" id="hospital" data-location="hospital">
+             <div class="location-intrigue" id="hospitalIntrigue">0</div>
+             <div class="character-list" id="hospitalCharacters">
+                 <!-- Characters will be populated here -->
+             </div>
+         </div>
+         
+         <!-- Shrine -->
+         <div class="location-area" id="shrine" data-location="shrine">
+             <div class="location-intrigue" id="shrineIntrigue">0</div>
+             <div class="character-list" id="shrineCharacters">
+                 <!-- Characters will be populated here -->
+             </div>
+         </div>
+         
+         <!-- City -->
+         <div class="location-area" id="city" data-location="city">
+             <div class="location-intrigue" id="cityIntrigue">0</div>
+             <div class="character-list" id="cityCharacters">
+                 <!-- Characters will be populated here -->
+             </div>
+         </div>
+         
+         <!-- School -->
+         <div class="location-area" id="school" data-location="school">
+             <div class="location-intrigue" id="schoolIntrigue">0</div>
+             <div class="character-list" id="schoolCharacters">
+                 <!-- Characters will be populated here -->
+             </div>
+         </div>
+    </div>
+    
+    <!-- Protagonist Panels -->
+    <div class="protagonist-panels">
+        <div class="protagonist-panel">
+            <div class="protagonist-title">PROTAGONIST 1</div>
+            <div class="action-cards">
+                <div class="action-card" data-action="goodwill+2">Goodwill +2</div>
+                <div class="action-card" data-action="paranoia-1">Paranoia -1</div>
+                <div class="action-card" data-action="forbid-movement">Forbid Movement</div>
+            </div>
+        </div>
+        
+        <div class="protagonist-panel">
+            <div class="protagonist-title">PROTAGONIST 2</div>
+            <div class="action-cards">
+                <div class="action-card" data-action="goodwill+2">Goodwill +2</div>
+                <div class="action-card" data-action="paranoia-1">Paranoia -1</div>
+                <div class="action-card" data-action="forbid-movement">Forbid Movement</div>
+            </div>
+        </div>
+        
+        <div class="protagonist-panel">
+            <div class="protagonist-title">PROTAGONIST 3</div>
+            <div class="action-cards">
+                <div class="action-card" data-action="goodwill+2">Goodwill +2</div>
+                <div class="action-card" data-action="paranoia-1">Paranoia -1</div>
+                <div class="action-card" data-action="forbid-movement">Forbid Movement</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Mastermind's Hand -->
+    <div class="mastermind-hand">
+        <div class="mastermind-title">MASTERMIND'S HAND</div>
+        <div class="mastermind-cards">
+            <div class="mastermind-card" data-action="intrigue+1">Intrigue +1</div>
+            <div class="mastermind-card" data-action="intrigue+2">Intrigue +2</div>
+            <div class="mastermind-card" data-action="paranoia+1">Paranoia +1</div>
+            <div class="mastermind-card" data-action="paranoia-1">Paranoia -1</div>
+            <div class="mastermind-card" data-action="forbid-intrigue">Forbid Intrigue</div>
+            <div class="mastermind-card" data-action="forbid-goodwill">Forbid Goodwill</div>
+            <div class="mastermind-card" data-action="forbid-paranoia">Forbid Paranoia</div>
+            <div class="mastermind-card" data-action="movement">Movement</div>
+        </div>
+    </div>
+    
+    <!-- Game Log & Chat -->
+    <div class="game-log">
+        <div class="game-log-title">Game Log & Chat</div>
+        <div id="gameLogContent">
+            <div class="log-entry">Game started. Welcome to Tragedy Looper!</div>
+        </div>
+    </div>
+    
+    <!-- Script Card -->
+    <div class="script-card">
+        <div class="script-title">Script Card</div>
+        <div id="scriptContent">
+            <!-- Script information will be populated here -->
+        </div>
+    </div>
+</div>
+
+<script>
+// Game state
+let gameState = {
+    selectedCounter: null,
+    selectedAction: null,
+    currentPhase: 1,
+    currentDay: 1,
+    currentLoop: 0,
+    incidents: 0,
+    tokens: {
+        hospital: { intrigue: 0, goodwill: 0, paranoia: 0 },
+        shrine: { intrigue: 0, goodwill: 0, paranoia: 0 },
+        city: { intrigue: 0, goodwill: 0, paranoia: 0 },
+        school: { intrigue: 0, goodwill: 0, paranoia: 0 }
+    }
+};
+
+// Counter button event listeners
+document.getElementById('intrigueBtn').addEventListener('click', function() {
+    selectCounter('intrigue');
+});
+
+document.getElementById('goodwillBtn').addEventListener('click', function() {
+    selectCounter('goodwill');
+});
+
+document.getElementById('paranoiaBtn').addEventListener('click', function() {
+    selectCounter('paranoia');
+});
+
+// Location area event listeners
+document.querySelectorAll('.location-area').forEach(area => {
+    area.addEventListener('click', function() {
+        if (gameState.selectedCounter) {
+            placeToken(this.dataset.location, gameState.selectedCounter);
+        }
+    });
+});
+
+// Action card event listeners
+document.querySelectorAll('.action-card').forEach(card => {
+    card.addEventListener('click', function() {
+        selectAction(this.dataset.action);
+    });
+});
+
+// Mastermind card event listeners
+document.querySelectorAll('.mastermind-card').forEach(card => {
+    card.addEventListener('click', function() {
+        selectAction(this.dataset.action);
+    });
+});
+
+// Control button event listeners
+document.getElementById('undoBtn').addEventListener('click', function() {
+    undoAction();
+});
+
+document.getElementById('undoPhaseBtn').addEventListener('click', function() {
+    undoPhase();
+});
+
+document.getElementById('confirmBtn').addEventListener('click', function() {
+    confirmAction();
+});
+
+function selectCounter(counterType) {
+    // Clear previous selections
+    document.querySelectorAll('.counter-btn').forEach(btn => {
+        btn.classList.remove('selected');
+    });
+    
+    // Select new counter
+    gameState.selectedCounter = counterType;
+    document.getElementById(counterType + 'Btn').classList.add('selected');
+    
+    // Show placement hint
+    showPlacementHint(counterType);
+    
+    // Add log entry
+    addLogEntry(`Selected ${counterType} counter for placement`);
+}
+
+function selectAction(action) {
+    // Clear previous selections
+    document.querySelectorAll('.action-card, .mastermind-card').forEach(card => {
+        card.classList.remove('selected');
+    });
+    
+    // Select new action
+    gameState.selectedAction = action;
+    event.target.classList.add('selected');
+    
+    // Add log entry
+    addLogEntry(`Selected action: ${action}`);
+}
+
+function placeToken(location, counterType) {
+    if (!gameState.selectedCounter) {
+        return;
+    }
+    
+    // Increment counter
+    gameState.tokens[location][counterType]++;
+    
+    // Update display
+    updateLocationDisplay(location);
+    
+    // Create visual token
+    createToken(location, counterType, gameState.tokens[location][counterType]);
+    
+    // Clear selection
+    gameState.selectedCounter = null;
+    document.querySelectorAll('.counter-btn').forEach(btn => {
+        btn.classList.remove('selected');
+    });
+    
+    // Hide placement hint
+    hidePlacementHint();
+    
+    // Add log entry
+    addLogEntry(`Placed ${counterType} counter on ${location} (Total: ${gameState.tokens[location][counterType]})`);
+}
+
+function createToken(location, counterType, count) {
+    const locationArea = document.getElementById(location);
+    const token = document.createElement('div');
+    token.className = `token ${counterType}`;
+    token.textContent = count;
+    
+    // Fixed positioning based on token type
+    const tokenPositions = {
+        'intrigue': { left: '10px', top: '10px' },
+        'goodwill': { left: '50px', top: '10px' },
+        'paranoia': { left: '90px', top: '10px' }
+    };
+    
+    const position = tokenPositions[counterType];
+    token.style.left = position.left;
+    token.style.top = position.top;
+    token.dataset.counterType = counterType;
+    token.dataset.count = count;
+    
+    // Remove previous token of same type if exists
+    const existingToken = locationArea.querySelector(`.token.${counterType}`);
+    if (existingToken) {
+        existingToken.remove();
+    }
+    
+    locationArea.appendChild(token);
+}
+
+function updateLocationDisplay(location) {
+    const tokens = gameState.tokens[location];
+    document.getElementById(location + 'Intrigue').textContent = tokens.intrigue;
+}
+
+function showPlacementHint(counterType) {
+    const hint = document.getElementById('placementHint');
+    const hintType = document.getElementById('hintType');
+    hintType.textContent = counterType;
+    hint.style.display = 'block';
+}
+
+function hidePlacementHint() {
+    document.getElementById('placementHint').style.display = 'none';
+}
+
+function addLogEntry(message) {
+    const logContent = document.getElementById('gameLogContent');
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+    logContent.appendChild(entry);
+    logContent.scrollTop = logContent.scrollHeight;
+}
+
+function undoAction() {
+    addLogEntry('Undo action triggered');
+    // Implement undo logic here
+}
+
+function undoPhase() {
+    addLogEntry('Undo phase triggered');
+    // Implement undo phase logic here
+}
+
+function confirmAction() {
+    addLogEntry('Action confirmed');
+    // Implement confirm logic here
+}
+
+// Initialize game
+document.addEventListener('DOMContentLoaded', function() {
+    addLogEntry('Game interface loaded successfully');
+    addLogEntry('Click a counter button, then click on a location to place tokens');
+});
+</script>
+{% endblock %} 
